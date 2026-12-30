@@ -46,6 +46,21 @@ jobs:
           p.write_text(s)
           PY
           cat app/build.gradle.kts
+      - name: Apply Android source fixes
+        working-directory: Bomzhiki
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/java/com/anton/bomzhiki/MainActivity.kt")
+          s = p.read_text()
+          old = "@Composable\\nprivate fun PlayerScreen"
+          new = "@OptIn(ExperimentalMaterial3Api::class)\\n@Composable\\nprivate fun PlayerScreen"
+          if old in s:
+              s = s.replace(old, new, 1)
+          elif new not in s:
+              raise SystemExit("Could not locate PlayerScreen declaration")
+          p.write_text(s)
+          PY
       - name: Build debug APK
         working-directory: Bomzhiki
         run: gradle --no-daemon assembleDebug
