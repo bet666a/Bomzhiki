@@ -319,26 +319,41 @@ private fun SettingsPage(confirmed: Boolean, onChange: (Boolean) -> Unit) {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun PlayerScreen(entry: MediaEntry, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val playerUrl = remember(entry.id, entry.playerUrl) {
+        entry.playerUrl.takeIf { it.startsWith("https://adultembed.com/player/") }
+            ?: "$PLAYER_BASE${entry.id}/"
+    }
+    var failed by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        TopAppBar(
+            title = { Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             navigationIcon = {
                 IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Назад") }
-            })
+            },
+            actions = {
+                TextButton(onClick = {
+                    runCatching {
+                        context.startActivity(android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse(playerUrl)
+                        ))
+                    }
+                }) { Text("Открыть в браузере") }
+            }
+        )
         AndroidView(
-            factory = { context ->
-                WebView(context).apply {
+            factory = { ctx ->
+                WebView(ctx).apply {
+                    setBackgroundColor(android.graphics.Color.BLACK)
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
-                    settings.mediaPlaybackRequiresUserGesture = true
                     settings.loadsImagesAutomatically = true
                     settings.javaScriptCanOpenWindowsAutomatically = true
                     settings.mediaPlaybackRequiresUserGesture = false
-                    settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                    settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                     settings.useWideViewPort = true
                     settings.loadWithOverviewMode = true
-                    settings.setSupportMultipleWindows(true)
-                    android.webkit.CookieManager.getInstance().setAcceptCookie(true)
-                    android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                     webChromeClient = WebChromeClient()
                     webViewClient = object : WebViewClient() {
                         override fun onReceivedError(
@@ -346,16 +361,31 @@ private fun PlayerScreen(entry: MediaEntry, onBack: () -> Unit) {
                             request: android.webkit.WebResourceRequest,
                             error: android.webkit.WebResourceError
                         ) {
-                            super.onReceivedError(view, request, error)
+                            if (request.isForMainFrame) failed = true
                         }
                     }
-                    setBackgroundColor(android.graphics.Color.BLACK)
-                    loadUrl(entry.playerUrl)
+                    val html = """
+                        <!doctype html><html><head>
+                        <meta name="viewport" content="width=device-width, initial-scale=1">
+                        <style>html,body{margin:0;padding:0;width:100%;height:100%;background:#000}
+                        iframe{width:100%;height:100%;border:0;display:block}</style>
+                        </head><body>
+                        <iframe src="$playerUrl" allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+                        allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                        </body></html>
+                    """.trimIndent()
+                    loadDataWithBaseURL("https://adultembed.com/", html, "text/html", "UTF-8", null)
                 }
             },
-            update = { },
             modifier = Modifier.fillMaxWidth().weight(1f)
         )
-        Text("Источник: ${entry.source}", modifier = Modifier.padding(12.dp))
+        if (failed) {
+            Text(
+                "Не удалось загрузить встроенный плеер. Нажмите «Открыть в браузере».",
+                modifier = Modifier.padding(12.dp),
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        Text("Источник: AdultEmbed", modifier = Modifier.padding(12.dp))
     }
 }
