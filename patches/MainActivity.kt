@@ -293,6 +293,7 @@ private fun SettingsPage(confirmed: Boolean, onChange: (Boolean) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun PlayerScreen(entry: MediaEntry, onBack: () -> Unit) {
