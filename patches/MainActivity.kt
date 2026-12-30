@@ -142,6 +142,7 @@ private fun BomzhikiApp() {
     var selected by remember { mutableStateOf<MediaEntry?>(null) }
     var tab by remember { mutableIntStateOf(0) }
     var adultOk by remember { mutableStateOf(prefs.getBoolean("adult_ok", false)) }
+    var showAgeDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val favorites = remember { mutableStateListOf<String>().apply {
         addAll(prefs.getStringSet("favorites", emptySet()) ?: emptySet())
@@ -151,6 +152,24 @@ private fun BomzhikiApp() {
     } }
 
     MaterialTheme(colorScheme = darkColorScheme()) {
+        if (showAgeDialog) {
+            AlertDialog(
+                onDismissRequest = { showAgeDialog = false },
+                title = { Text("Подтверждение возраста") },
+                text = { Text("Подтвердите, что вам уже исполнилось 18 лет. После подтверждения каталог и поиск станут доступны.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        adultOk = true
+                        prefs.edit().putBoolean("adult_ok", true).apply()
+                        showAgeDialog = false
+                        error = null
+                    }) { Text("Мне есть 18 лет") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showAgeDialog = false }) { Text("Отмена") }
+                }
+            )
+        }
         if (selected != null) {
             PlayerScreen(entry = selected!!, onBack = { selected = null })
             return@MaterialTheme
@@ -158,8 +177,11 @@ private fun BomzhikiApp() {
         Scaffold(
             topBar = {
                 TopAppBar(title = { Text("Бомжихи") }, actions = {
-                    Text("18+", modifier = Modifier.padding(end = 16.dp),
-                        color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        if (adultOk) "18+ ✓" else "18+",
+                        modifier = Modifier.padding(end = 16.dp).clickable { showAgeDialog = true }.padding(8.dp),
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 })
             },
             bottomBar = {
