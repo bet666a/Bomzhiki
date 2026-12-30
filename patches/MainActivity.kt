@@ -330,13 +330,27 @@ private fun PlayerScreen(entry: MediaEntry, onBack: () -> Unit) {
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
                     settings.mediaPlaybackRequiresUserGesture = true
+                    settings.loadsImagesAutomatically = true
+                    settings.javaScriptCanOpenWindowsAutomatically = true
+                    settings.mediaPlaybackRequiresUserGesture = false
+                    settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                    settings.useWideViewPort = true
+                    settings.loadWithOverviewMode = true
+                    settings.setSupportMultipleWindows(true)
+                    android.webkit.CookieManager.getInstance().setAcceptCookie(true)
+                    android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                     webChromeClient = WebChromeClient()
-                    webViewClient = WebViewClient()
-                    val iframe = """<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
-                        <body style="margin:0;background:#000"><iframe src="${entry.playerUrl}"
-                        style="position:absolute;inset:0;width:100%;height:100%;border:0"
-                        allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe></body></html>"""
-                    loadDataWithBaseURL("https://adultembed.com/", iframe, "text/html", "UTF-8", null)
+                    webViewClient = object : WebViewClient() {
+                        override fun onReceivedError(
+                            view: WebView,
+                            request: android.webkit.WebResourceRequest,
+                            error: android.webkit.WebResourceError
+                        ) {
+                            super.onReceivedError(view, request, error)
+                        }
+                    }
+                    setBackgroundColor(android.graphics.Color.BLACK)
+                    loadUrl(entry.playerUrl)
                 }
             },
             update = { },
